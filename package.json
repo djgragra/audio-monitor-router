@@ -57,5 +57,8 @@
       "runAfterFinish": true,
       "shortcutName": "Audio Monitor Router"
     }
+  },
+  "overrides": {
+    "tar": "^8.1.1"
   }
 }
