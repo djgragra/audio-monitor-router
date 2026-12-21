@@ -1,4 +1,4 @@
-import { app, BrowserWindow, Menu, Notification, Tray, clipboard, ipcMain, nativeImage, screen, session, shell } from 'electron';
+import { app, BrowserWindow, Menu, dialog, Notification, Tray, clipboard, ipcMain, nativeImage, screen, session, shell } from 'electron';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -92,7 +92,8 @@ function createWindow({ show = true } = {}) {
     if (!store.get().trayNoticeShown) {
       store.update({ trayNoticeShown: true });
       const lang = store.get().language;
-      if (Notification.isSupported()) new Notification({ title: tMain(lang, 'tray.noticeTitle'), body: tMain(lang, 'tray.noticeBody') }).show();
+      // a dialog, as in the other OnAir Garage apps (COMMON-FEATURES 5.5): a system notice is often hidden by Windows
+      dialog.showMessageBox({ type: 'info', title: 'Audio Monitor Router', message: tMain(lang, 'tray.noticeTitle'), detail: tMain(lang, 'tray.noticeBody'), buttons: ['OK'] }).catch(() => {});
     }
   });
   win.on('closed', () => { win = null; });
