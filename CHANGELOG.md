@@ -1,5 +1,9 @@
 # Changelog
 
+## 26.12.1 (Windows)
+
+- Closing the window with the X now shows a message (once) saying that the app is still running in the system tray, how to open it again and how to quit it, as in the other OnAir Garage apps. Before it was a system notice that Windows often hides.
+
 ## 26.10.2 (Windows)
 
 - New: the user manual, in English, Italian and Spanish, as three PDFs attached to the release (`Audio-Monitor-Router-Manual-<EN|IT|ES>-<version>.pdf`); the sources are in `docs/manual/`.
