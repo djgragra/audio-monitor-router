@@ -25,7 +25,7 @@ const levels = { n1: -18, n2: -90, n3: -24, n4: -90, s1: -30, s2: -90, m1: -90, 
     await p.addInitScript(({ sources, dests, labels, theme, lang }) => {
       let settings = { version: 1, language: lang, theme, labels, hidden: [], routes: { o1: 'n1', h2: 'n3', o2: 's1' }, volumes: { o1: 80, h2: 60 },
         channels: { h2: { muteLeft: false, muteRight: true, mono: false }, o2: { muteLeft: false, muteRight: false, mono: true } },
-        latency: 'normal', showSignal: true, startAtLogin: false, closeToTray: true, trayNoticeShown: true, showNetworkTransmit: false,
+        latency: 'normal', showSignal: true, startAtLogin: false, closeToTray: true, trayNotice: false, showNetworkTransmit: false,
         order: { sources: { groups: [], ports: [] }, destinations: { groups: [], ports: [] } } };
       let cb = () => {};
       window.__emit = (e) => cb(e);

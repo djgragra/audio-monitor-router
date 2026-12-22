@@ -5,6 +5,7 @@ contextBridge.exposeInMainWorld('api', {
   settings: {
     get: () => ipcRenderer.invoke('settings:get'),
     update: (patch) => ipcRenderer.invoke('settings:update', patch),
+    onChanged: (cb) => ipcRenderer.on('settings:changed', (_e, s) => cb(s)),
   },
   engine: {
     send: (cmd) => ipcRenderer.send('engine:send', cmd),

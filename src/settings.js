@@ -12,7 +12,7 @@ export const DEFAULTS = Object.freeze({
   showSignal: true,    // light a speaker next to the sources that have audio
   startAtLogin: false, // start hidden when the user signs in
   closeToTray: true,   // closing the window keeps the app running in the notification area
-  trayNoticeShown: false,
+  trayNotice: true,    // the box shown when the window goes into the tray; its tick "Don't show again" turns this off (kept on this PC, not in a backup)
   checkUpdates: true,  // look for a newer version on GitHub (15 s after start, then every 24 h); nothing is installed without a click
   lastSeenVersion: '', // the version whose "What's new" the user has already seen (kept on this PC, not in a backup)
   updateState: { lastCheck: null, skipVersion: '', remindUntil: 0 }, // what the user decided about a version (not in a backup)
@@ -48,7 +48,7 @@ export function normalize(raw) {
     showSignal: s.showSignal !== false,
     startAtLogin: s.startAtLogin === true,
     closeToTray: s.closeToTray !== false,
-    trayNoticeShown: s.trayNoticeShown === true,
+    trayNotice: s.trayNotice !== false,
     checkUpdates: s.checkUpdates !== false,
     lastSeenVersion: typeof s.lastSeenVersion === 'string' ? s.lastSeenVersion.slice(0, 40) : '',
     updateState: updateState(s.updateState),

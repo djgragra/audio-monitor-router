@@ -59,3 +59,16 @@ test('the privacy line of Help & About names GitHub in the three languages', asy
   const { TEXT, LANGS } = await import('../renderer/js/i18n.js');
   for (const l of LANGS) assert.match(TEXT[l]['about.privacy'], /GitHub/, l);
 });
+
+test('the box about the tray: on by default, "Don\'t show again" turns it off, a switch in General brings it back, texts in three languages', async () => {
+  const { normalize: sanitize } = await import('../src/settings.js');
+  assert.equal(sanitize({}).trayNotice, true);
+  assert.equal(sanitize({ trayNotice: false }).trayNotice, false);
+  const main = read('main.js');
+  assert.match(main, /checkboxLabel: tMain\(lang, 'tray\.noticeDontShow'\)/);
+  assert.match(main, /store\.update\(\{ trayNotice: false \}\)/);
+  assert.match(read('renderer/js/settings-view.js'), /check\('trayNotice', 'general\.trayNotice'\)/);
+  const { TEXT, LANGS } = await import('../renderer/js/i18n.js');
+  const { MAIN_TEXT } = await import('../src/i18n-main.js');
+  for (const l of LANGS) { assert.ok(TEXT[l]['general.trayNotice'], `general.trayNotice ${l}`); assert.ok(MAIN_TEXT[l]['tray.noticeDontShow'], `tray.noticeDontShow ${l}`); }
+});

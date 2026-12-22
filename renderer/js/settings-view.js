@@ -27,7 +27,8 @@ export function renderSettings(box, ctx) {
       h('p', { class: 'hint' }, t('latency.help')),
       check('showSignal', 'general.showSignal', () => { state.watched = '\0'; }),
       check('startAtLogin', 'general.startAtLogin'),
-      check('closeToTray', 'general.closeToTray')];
+      check('closeToTray', 'general.closeToTray'),
+      check('trayNotice', 'general.trayNotice')];
   } else if (tab === 'devices') {
     const d = describe(found, s);
     const arrows = (onUp, onDown, upOff, downOff) => h('span', { class: 'arrows' },

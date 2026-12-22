@@ -269,9 +269,15 @@ function onEngine(ev) {
 }
 
 // ---- settings overlay ----
+let redrawSettings = null; // draws the open settings overlay again, on the tab it shows
 function openSettings() {
   const box = $('settings');
-  const draw = (tab) => renderSettings(box, { state, t, h, api, tab, save, redraw: draw, close: () => { updates.leavePanel(); box.hidden = true; render(); }, found: state.found, updates, afterImport });
+  let current = 'general';
+  const draw = (tab) => {
+    current = tab;
+    renderSettings(box, { state, t, h, api, tab, save, redraw: draw, close: () => { updates.leavePanel(); box.hidden = true; render(); }, found: state.found, updates, afterImport });
+  };
+  redrawSettings = () => draw(current);
   box.hidden = false;
   draw('general');
   box.querySelector('.tab[aria-selected="true"]')?.focus();
@@ -289,6 +295,7 @@ async function afterImport(settings) {
 
 async function init() {
   state.settings = await api.settings.get();
+  api.settings.onChanged((s) => { state.settings = s; if (!$('settings').hidden && redrawSettings) redrawSettings(); }); // e.g. "Don't show again" ticked in the box shown when the window closes
   applyTheme();
   $('btnRefresh').addEventListener('click', () => api.engine.send({ cmd: 'list_devices' }));
   $('btnSettings').addEventListener('click', openSettings);

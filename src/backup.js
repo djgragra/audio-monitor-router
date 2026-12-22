@@ -12,7 +12,7 @@ export const BACKUP_APP = 'audio-monitor-router';
 export const BACKUP_VERSION = 1;
 export const MAX_BACKUP_BYTES = 2_000_000;
 // kept on this PC, never part of the file: the update memory, what the user has already been told
-const RUNTIME_KEYS = ['lastSeenVersion', 'updateState', 'trayNoticeShown'];
+const RUNTIME_KEYS = ['lastSeenVersion', 'updateState', 'trayNotice'];
 // settings keyed by the id of a device: the "items" of this app
 const BY_DEVICE = ['labels', 'routes', 'volumes', 'channels'];
 
