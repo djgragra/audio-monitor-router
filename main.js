@@ -92,11 +92,13 @@ function createWindow({ show = true } = {}) {
     if (quitting || !store.get().closeToTray || !tray) return;
     e.preventDefault();
     win.hide();
-    if (!store.get().trayNoticeShown) {
-      store.update({ trayNoticeShown: true });
+    if (store.get().trayNotice) {
       const lang = store.get().language;
-      // a dialog, as in the other OnAir Garage apps (COMMON-FEATURES 5.5): a system notice is often hidden by Windows
-      dialog.showMessageBox({ type: 'info', title: 'Audio Monitor Router', message: tMain(lang, 'tray.noticeTitle'), detail: tMain(lang, 'tray.noticeBody'), buttons: ['OK'] }).catch(() => {});
+      // a dialog, as in the other OnAir Garage apps (COMMON-FEATURES 5.5): a system notice is often hidden by Windows;
+      // it comes at every close until the user ticks "Don't show again" (Settings → General brings it back)
+      dialog.showMessageBox({ type: 'info', title: 'Audio Monitor Router', message: tMain(lang, 'tray.noticeTitle'), detail: tMain(lang, 'tray.noticeBody'), buttons: ['OK'], checkboxLabel: tMain(lang, 'tray.noticeDontShow'), checkboxChecked: false })
+        .then((r) => { if (r.checkboxChecked) send('settings:changed', store.update({ trayNotice: false })); })
+        .catch(() => {});
     }
   });
   win.on('closed', () => { win = null; });

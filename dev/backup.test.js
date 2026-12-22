@@ -9,7 +9,7 @@ import path from 'node:path';
 
 // A made-up machine: nothing here is a real device.
 const here = () => normalize({
-  language: 'it', theme: 'light', latency: 'safe', trayNoticeShown: true, lastSeenVersion: '26.12.1',
+  language: 'it', theme: 'light', latency: 'safe', trayNotice: false, lastSeenVersion: '26.12.1',
   labels: { 'a/1': 'Main' }, hidden: ['a/2'], routes: { 's/o': 'a/1' }, volumes: { 's/o': 40 }, channels: { 's/o': { muteLeft: true, muteRight: false, mono: false } },
   updateState: { lastCheck: { at: 1, ok: true, error: '' }, skipVersion: '26.12.9', remindUntil: 99 },
 });
@@ -26,7 +26,7 @@ test('the file: app, version, no secrets, the settings, and none of what stays o
   assert.equal(f.exportedAt, '2026-12-22T00:00:00.000Z');
   assert.equal(f.settings.language, 'it');
   assert.deepEqual(f.settings.labels, { 'a/1': 'Main' });
-  for (const k of ['lastSeenVersion', 'updateState', 'trayNoticeShown']) assert.ok(!(k in f.settings), `${k} is not in a backup`);
+  for (const k of ['lastSeenVersion', 'updateState', 'trayNotice']) assert.ok(!(k in f.settings), `${k} is not in a backup`);
   assert.equal(backupFileName(Date.UTC(2026, 11, 22)), 'audio-monitor-router-backup-2026-12-22.json');
   assert.deepEqual(missingSecrets(), []);
 });
@@ -39,7 +39,7 @@ test('replace: everything comes from the file, but this computer keeps its own u
   assert.deepEqual(r.settings.routes, { 's/o': 'n/1', 'a/o': 'a/1' });
   assert.equal(r.settings.lastSeenVersion, '26.12.1');
   assert.equal(r.settings.updateState.skipVersion, '26.12.9');
-  assert.equal(r.settings.trayNoticeShown, true);
+  assert.equal(r.settings.trayNotice, false);
   assert.deepEqual(r.missing, []);
 });
 
@@ -60,7 +60,7 @@ test('add only the missing: entries for devices this computer has no entry for; 
   // routes 's/o' (already here), labels 'n/1', routes 'a/o', volumes 'a/o', channels 'a/o', hidden 'n/9': devices n/1, a/o, n/9
   assert.equal(r.added, 3);
   assert.deepEqual(newDeviceEntries(cur, other()).sort(), ['a/o', 'n/1', 'n/9']);
-  assert.equal(r.settings.trayNoticeShown, true);
+  assert.equal(r.settings.trayNotice, false);
 });
 
 test('wrong app, broken, empty and huge files are refused; nothing is changed', () => {

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- New: the box that says the app keeps running in the tray has a **Don't show this message again** tick, and it now appears at every close until it is ticked (before, it appeared only once). **Settings → General** has a switch that brings it back.
+
 ## 26.12.2 (Windows)
 
 - New: **Settings → Updates**. The app looks for a newer version on GitHub 15 seconds after it starts and then every 24 hours (you can switch this off). When there is one, a banner shows the news with **Download and install**, **Remind me later**, **Skip this version** and **Release notes**. The download shows a progress bar and can be cancelled; the installer is checked against its SHA-256 before it can run, and a file that does not match is deleted. **Close and install** first makes a safety copy of your settings, and asks you before closing while audio is being routed. After an update, a **What's new** window shows the news of the new version once. Nothing is downloaded or installed without a click.
