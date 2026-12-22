@@ -13,6 +13,9 @@ export const DEFAULTS = Object.freeze({
   startAtLogin: false, // start hidden when the user signs in
   closeToTray: true,   // closing the window keeps the app running in the notification area
   trayNoticeShown: false,
+  checkUpdates: true,  // look for a newer version on GitHub (15 s after start, then every 24 h); nothing is installed without a click
+  lastSeenVersion: '', // the version whose "What's new" the user has already seen (kept on this PC, not in a backup)
+  updateState: { lastCheck: null, skipVersion: '', remindUntil: 0 }, // what the user decided about a version (not in a backup)
   showNetworkTransmit: false, // show the outputs that only send audio to the network (Dante transmit pairs)
   order: { sources: { groups: [], ports: [] }, destinations: { groups: [], ports: [] } }, // the user's order
 });
@@ -21,6 +24,12 @@ const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
 
 const strings = (a) => (Array.isArray(a) ? [...new Set(a.filter((x) => typeof x === 'string'))] : []);
 const order = (o) => ({ groups: strings(o?.groups), ports: strings(o?.ports) });
+
+const updateState = (u) => {
+  const o = isObj(u) ? u : {};
+  const c = isObj(o.lastCheck) && Number.isFinite(o.lastCheck.at) ? { at: o.lastCheck.at, ok: o.lastCheck.ok === true, error: typeof o.lastCheck.error === 'string' ? o.lastCheck.error.slice(0, 200) : '' } : null;
+  return { lastCheck: c, skipVersion: typeof o.skipVersion === 'string' ? o.skipVersion.slice(0, 40) : '', remindUntil: Number.isFinite(o.remindUntil) && o.remindUntil > 0 ? o.remindUntil : 0 };
+};
 
 /** Accepts anything read from disk or from a backup and returns valid settings. */
 export function normalize(raw) {
@@ -40,6 +49,9 @@ export function normalize(raw) {
     startAtLogin: s.startAtLogin === true,
     closeToTray: s.closeToTray !== false,
     trayNoticeShown: s.trayNoticeShown === true,
+    checkUpdates: s.checkUpdates !== false,
+    lastSeenVersion: typeof s.lastSeenVersion === 'string' ? s.lastSeenVersion.slice(0, 40) : '',
+    updateState: updateState(s.updateState),
     showNetworkTransmit: s.showNetworkTransmit === true,
     order: { sources: order(s.order?.sources), destinations: order(s.order?.destinations) },
   };

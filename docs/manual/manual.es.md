@@ -10,7 +10,7 @@ Descarga `Audio-Monitor-Router-Setup-<V>.exe` desde la página de [Releases](htt
 - La app siempre se abre en inglés; elige Italiano o Español en *Ajustes → General* y la elección se recuerda. El tema es oscuro por defecto, con claro y "seguir el sistema" disponibles.
 - **No** hace falta Python: el motor de audio va dentro del instalador.
 
-La app solo lee y reproduce el audio de este ordenador. Nunca cambia las suscripciones de red (siguen en Dante Controller) ni los ajustes de tus tarjetas de audio, y no contacta con ninguna dirección por sí sola.
+La app solo lee y reproduce el audio de este ordenador. Nunca cambia las suscripciones de red (siguen en Dante Controller) ni los ajustes de tus tarjetas de audio, y la única dirección que contacta por sí sola es GitHub, para buscar una versión más reciente (se desactiva en *Ajustes → Actualizaciones*).
 
 ## La matriz
 
@@ -57,6 +57,8 @@ Cuando un dispositivo se desconecta, desaparece de la matriz y la escucha que lo
 - **Mostrar qué fuentes tienen señal**: los altavoces descritos arriba.
 - **Iniciar cuando inicio sesión en el equipo**: desactivado por defecto; la app arranca oculta, en el área de notificación.
 - **Al cerrar la ventana la app sigue activa** en el área de notificación (activado por defecto; la primera vez aparece un aviso). El menú del icono tiene *Abrir* y *Salir*.
+- **Actualizaciones**: la app busca una versión más reciente en GitHub 15 segundos después de iniciar y luego cada 24 horas (*Buscar actualizaciones* lo desactiva; *Comprobar ahora* comprueba al instante). Cuando hay una versión más reciente aparece un banner con **Descargar e instalar**, **Recordármelo más tarde** (lo oculta durante 24 horas), **Omitir esta versión** y **Notas de la versión**. La descarga muestra una barra de progreso y se puede cancelar; el instalador se verifica con su SHA-256 y un archivo que no coincide se elimina. **Cerrar e instalar** hace antes una copia de seguridad de los ajustes, te pide confirmación si se está enrutando audio (el enrutamiento se detiene hasta que abras la app de nuevo) y en Windows cierra la app e inicia el instalador. La primera vez que abres la versión nueva, una ventana de *Novedades* muestra qué ha cambiado. No se descarga ni se instala nada sin tu clic.
+- **Copia de seguridad**: **Exportar** escribe la configuración (nombres personalizados, dispositivos ocultos, orden, rutas, volúmenes, botones de canal y ajustes) en un único archivo JSON; **Importar** lo lee de nuevo. Al importar eliges **Reemplazar todo** o **Añadir solo lo que falta**, que añade las entradas de los dispositivos de los que este equipo no tiene nada y deja lo demás como está. El archivo no contiene contraseñas ni tokens. Los dispositivos se reconocen por el identificador que les da el sistema: en otro equipo, las entradas de dispositivos que no están allí esperan hasta que aparezca un dispositivo con ese identificador.
 
 ## Solución de problemas
 

@@ -2,6 +2,7 @@ import { t as tr } from './i18n.js';
 import { buildMatrix, setRoute, syncPlan, gainFromVolume, wouldLoop, DEFAULT_VOLUME } from './matrix.js';
 import { createSignalTracker } from './signal.js';
 import { renderSettings } from './settings-view.js';
+import { createUpdates } from './updates.js';
 
 const api = window.api;
 const $ = (id) => document.getElementById(id);
@@ -21,6 +22,7 @@ export function h(tag, attrs = {}, ...kids) {
 const state = { settings: null, found: { sources: [], destinations: [] }, running: {}, meters: new Map(), tracker: createSignalTracker(), sigEls: new Map(), watched: '', armed: null };
 const t = (key, vars) => tr(state.settings?.language || 'en', key, vars);
 const portName = (p) => state.settings.labels[p.id] || p.name;
+const updates = createUpdates({ api, t, h, getLang: () => state.settings?.language || 'en', getBusy: () => Object.keys(state.running).length > 0 });
 const findPort = (id) => [...state.found.sources, ...state.found.destinations].find((p) => p.id === id);
 
 function applyTheme() {
@@ -269,10 +271,20 @@ function onEngine(ev) {
 // ---- settings overlay ----
 function openSettings() {
   const box = $('settings');
-  const draw = (tab) => renderSettings(box, { state, t, h, api, tab, save, redraw: draw, close: () => { box.hidden = true; render(); }, found: state.found });
+  const draw = (tab) => renderSettings(box, { state, t, h, api, tab, save, redraw: draw, close: () => { updates.leavePanel(); box.hidden = true; render(); }, found: state.found, updates, afterImport });
   box.hidden = false;
   draw('general');
   box.querySelector('.tab[aria-selected="true"]')?.focus();
+}
+
+/** After an imported backup: the page takes the new settings and the engine is brought in line with them. */
+async function afterImport(settings) {
+  state.settings = settings;
+  applyTheme();
+  state.watched = '';
+  api.engine.send({ cmd: 'set_latency', latency: settings.latency });
+  sync();
+  updates.redraw();
 }
 
 async function init() {
@@ -280,10 +292,12 @@ async function init() {
   applyTheme();
   $('btnRefresh').addEventListener('click', () => api.engine.send({ cmd: 'list_devices' }));
   $('btnSettings').addEventListener('click', openSettings);
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('settings').hidden) { $('settings').hidden = true; render(); } });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('settings').hidden) { updates.leavePanel(); $('settings').hidden = true; render(); } });
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
   api.engine.onEvent(onEngine);
   render();
+  updates.init();
+  updates.showWhatsNew($('whatsnew'));
   api.engine.send({ cmd: 'set_latency', latency: state.settings.latency });
   api.engine.send({ cmd: 'list_devices' });
 }

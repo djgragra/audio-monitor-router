@@ -1,5 +1,12 @@
 # Changelog
 
+## 26.12.2 (Windows)
+
+- New: **Settings → Updates**. The app looks for a newer version on GitHub 15 seconds after it starts and then every 24 hours (you can switch this off). When there is one, a banner shows the news with **Download and install**, **Remind me later**, **Skip this version** and **Release notes**. The download shows a progress bar and can be cancelled; the installer is checked against its SHA-256 before it can run, and a file that does not match is deleted. **Close and install** first makes a safety copy of your settings, and asks you before closing while audio is being routed. After an update, a **What's new** window shows the news of the new version once. Nothing is downloaded or installed without a click.
+- New: **Settings → Backup**. **Export** and **Import** the configuration (custom names, hidden devices, order, routes, volumes, channel buttons and settings) in one JSON file, to move it to another computer. Importing asks whether to replace everything or to add only the entries of devices this computer has no entry for. The file holds no passwords or tokens: the app has none.
+- The settings now have the same tabs, in the same order, as the other OnAir Garage apps: General, Devices, Updates, Backup, Help & About. *Help & About* has a **Check for updates** button.
+- The privacy line now says that the only address the app contacts by itself is GitHub, to look for a newer version.
+
 ## 26.12.1 (Windows)
 
 - Closing the window with the X now shows a message (once) saying that the app is still running in the system tray, how to open it again and how to quit it, as in the other OnAir Garage apps. Before it was a system notice that Windows often hides.

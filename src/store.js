@@ -5,6 +5,7 @@ import { normalize } from './settings.js';
 
 export function createStore(file) {
   let data;
+  const hadFile = fs.existsSync(file);   // an older version did not remember lastSeenVersion: see startupKind() in updater.js
   try {
     data = normalize(JSON.parse(fs.readFileSync(file, 'utf8')));
   } catch {
@@ -29,6 +30,13 @@ export function createStore(file) {
       }
       return data;
     },
+    /** Replaces everything (an imported backup): cleaned like any saved settings, written at once. */
+    replace(next) {
+      data = normalize(next);
+      save();
+      return data;
+    },
+    hadFile: () => hadFile,
     file,
   };
 }

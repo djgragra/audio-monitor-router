@@ -1,14 +1,15 @@
-// The settings overlay: General, Devices, Help & About.
+// The settings overlay: General, Devices, Updates, Backup, Help & About (apps/COMMON-FEATURES.md, section 5.1).
 import { LANGS } from './i18n.js';
-import { SUPPORT_URLS } from './links.js';
+import { SUPPORT_URLS, TOOL_PAGES } from './links.js';
 import { describe, moveGroup, movePort } from './matrix.js';
 
 export function renderSettings(box, ctx) {
-  const { state, t, h, api, tab, save, redraw, close, found } = ctx;
+  const { state, t, h, api, tab, save, redraw, close, found, updates, afterImport } = ctx;
   const s = state.settings;
   const portById = new Map([...found.sources, ...found.destinations].map((p) => [p.id, p]));
 
-  const tabs = ['general', 'devices', 'about'].map((k) =>
+  updates.leavePanel();
+  const tabs = ['general', 'devices', 'updates', 'backup', 'about'].map((k) =>
     h('button', { class: 'tab', type: 'button', role: 'tab', 'aria-selected': String(k === tab), onclick: () => redraw(k) }, t(`tab.${k}`)));
 
   let content;
@@ -67,6 +68,22 @@ export function renderSettings(box, ctx) {
       h('h3', {}, t('devices.labelsTitle')),
       labels.length ? h('ul', { class: 'list' }, labels.map(([id, name]) => h('li', {}, h('span', {}, `${nameOf(id)} → ${name}`)))) : h('p', { class: 'dim' }, t('devices.noLabels')),
       labels.length ? h('button', { class: 'btn', type: 'button', onclick: async () => { await save({ labels: {} }); redraw('devices'); } }, t('devices.clearLabels')) : null];
+  } else if (tab === 'updates') {
+    content = updates.renderPanel(s, async (on) => { await save({ checkUpdates: on }); });
+  } else if (tab === 'backup') {
+    const result = h('p', { class: 'dim', role: 'status' }, state.backupNote || '');
+    state.backupNote = '';
+    const say = (text, bad) => { result.textContent = text; result.className = bad ? 'err-text' : 'dim'; };
+    const errors = { invalid: 'backup.err.invalid', 'wrong-app': 'backup.err.wrongApp', 'too-big': 'backup.err.tooBig', write: 'backup.err.write' };
+    content = [h('h3', {}, t('backup.title')), h('p', { class: 'dim' }, t('backup.note')),
+      h('div', { class: 'row-actions' },
+        h('button', { class: 'btn', type: 'button', onclick: async () => { const r = await api.backup.export(); if (r.ok) say(t('backup.exported')); else if (!r.canceled) say(t(errors[r.error] || 'backup.err.write'), true); } }, t('backup.export')),
+        h('button', { class: 'btn', type: 'button', onclick: async () => {
+          const r = await api.backup.import();
+          if (r.ok) { await afterImport(r.settings); state.backupNote = r.mode === 'add' ? t('backup.importedAdd', { n: r.added }) : t('backup.importedAll'); redraw('backup'); }
+          else if (!r.canceled) say(t(errors[r.error] || 'backup.err.invalid'), true);
+        } }, t('backup.import'))),
+      result, h('p', { class: 'dim' }, t('backup.noSecrets')), h('p', { class: 'dim' }, t('backup.devices')), h('p', { class: 'dim' }, t('backup.never'))];
   } else {
     const info = h('dl', { class: 'kv' });
     const link = (key, url) => h('button', { class: 'btn', type: 'button', onclick: () => api.links.open(url) }, t(key));
@@ -78,8 +95,9 @@ export function renderSettings(box, ctx) {
         h('button', { class: 'btn', type: 'button', onclick: async () => { await api.clipboard.write(await api.app.supportInfo()); copied.textContent = t('about.copied'); } }, t('about.copySupport')),
         h('button', { class: 'btn', type: 'button', onclick: () => api.app.openLogs() }, t('about.openLogs')), copied),
       h('h3', {}, t('about.links')),
-      h('div', { class: 'row-actions' }, link('about.toolPage', 'https://onairgarage.com/tools/audio-monitor-router/'),
-        link('about.releases', 'https://github.com/djgragra/audio-monitor-router/releases'), link('about.mail', 'mailto:hello@onairgarage.com')),
+      h('div', { class: 'row-actions' }, link('about.toolPage', TOOL_PAGES[s.language] || TOOL_PAGES.en),
+        link('about.releases', 'https://github.com/djgragra/audio-monitor-router/releases'), link('about.mail', 'mailto:hello@onairgarage.com'),
+        h('button', { class: 'btn', type: 'button', onclick: () => { redraw('updates'); updates.check(); } }, t('about.checkUpdates'))),
       h('p', { class: 'dim' }, t('about.unsigned')), h('p', { class: 'dim' }, t('about.credits')),
       h('aside', { class: 'tip-card' }, h('img', { class: 'tip-jar', src: 'img/tip-jar.png', alt: '', 'aria-hidden': 'true', onclick: tip }),
         h('div', { class: 'tip-body' }, h('p', { class: 'tip-text' }, t('tip.text')), h('button', { class: 'tip-pill', type: 'button', onclick: tip }, t('tip.btn'))))];
