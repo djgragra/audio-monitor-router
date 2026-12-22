@@ -1,8 +1,9 @@
 # Changelog
 
-## Unreleased
+## 26.12.3 — 2026-12-22
 
 - New: the box that says the app keeps running in the tray has a **Don't show this message again** tick, and it now appears at every close until it is ticked (before, it appeared only once). **Settings → General** has a switch that brings it back.
+- Dependency updates: electron-builder 26.18.0.
 
 ## 26.12.2 (Windows)
 

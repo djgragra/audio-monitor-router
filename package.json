@@ -1,6 +1,6 @@
 {
   "name": "audio-monitor-router",
-  "version": "26.12.2",
+  "version": "26.12.3",
   "description": "Routing matrix for the audio devices of a computer: listen to any input on any output",
   "main": "main.js",
   "type": "module",
@@ -18,7 +18,7 @@
   },
   "devDependencies": {
     "electron": "^44.9.3",
-    "electron-builder": "^26.15.3"
+    "electron-builder": "^26.18.0"
   },
   "build": {
     "appId": "com.onairgarage.audiomonitorrouter",

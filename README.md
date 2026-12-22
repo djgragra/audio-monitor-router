@@ -2,7 +2,7 @@
 
 A routing matrix for the audio devices of your computer: choose which input you hear and on which output (headphones, monitors, HDMI, another sound card). One source per output, several outputs at the same time, a volume and a level meter for each. It works with any audio device the system exposes, including network audio cards such as Dante Virtual Soundcard receive pairs.
 
-**Status: public version 26.10.2, Windows only.** Tried by the author on one Windows 11 PC with a USB audio interface, onboard audio, HDMI and Dante Virtual Soundcard; see *Not validated* below for what has not been tried. macOS is planned for a later version; Linux is not planned (the system already has routing tools). Guided update (Settings → Updates) and backup of the configuration (Settings → Backup) are included since 26.12.2.
+**Status: public version 26.12.3, Windows only.** Tried by the author on one Windows 11 PC with a USB audio interface, onboard audio, HDMI and Dante Virtual Soundcard; see *Not validated* below for what has not been tried. macOS is planned for a later version; Linux is not planned (the system already has routing tools). Guided update (Settings → Updates) and backup of the configuration (Settings → Backup) are included since 26.12.2.
 
 ## What it does
 
