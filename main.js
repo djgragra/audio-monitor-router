@@ -1,4 +1,5 @@
-import { app, BrowserWindow, Menu, dialog, Notification, Tray, clipboard, ipcMain, nativeImage, screen, session, shell } from 'electron';
+import { app, BrowserWindow, Menu, dialog, Notification, Tray, clipboard, ipcMain, nativeImage, net, screen, session, shell } from 'electron';
+import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -10,6 +11,8 @@ import { createEngineClient } from './src/engine-client.js';
 import { isAllowedLink } from './src/links.js';
 import { loadBounds, saveBounds, fitBounds } from './src/window-state.js';
 import { tMain } from './src/i18n-main.js';
+import { checkForUpdate, pageUrl, downloadInstaller, sweepPartials, bannerState, remindLaterState, skipVersionState, makeSafetyCopy, installPlan, whatsNew, startupKind } from './src/updater.js';
+import { buildExport, prepareImport, backupFileName, MAX_BACKUP_BYTES } from './src/backup.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -147,11 +150,169 @@ ipcMain.handle('app:info', () => ({ version: app.getVersion(), system: `${proces
 ipcMain.handle('app:support-info', () => buildSupportInfo({
   app: 'Audio Monitor Router', version: app.getVersion(), electron: process.versions.electron, chrome: process.versions.chrome,
   platform: process.platform, arch: process.arch, osRelease: os.release(), language: store.get().language,
-  lastCheck: null, lastError: logger.entries().filter((e) => e.level === 'error').pop() || null, home: os.homedir(),
+  lastCheck: store.get().updateState.lastCheck, lastError: logger.entries().filter((e) => e.level === 'error').pop() || null, home: os.homedir(),
 }));
 ipcMain.handle('logs:open', () => shell.openPath(path.join(app.getPath('userData'), 'logs')));
 
+// ---- backup and restore (apps/COMMON-FEATURES.md, section 3) ----
+ipcMain.handle('backup:export', async () => {
+  const lang = store.get().language;
+  const res = await dialog.showSaveDialog(win, {
+    title: tMain(lang, 'backup.exportTitle'),
+    defaultPath: path.join(app.getPath('documents'), backupFileName()),
+    filters: [{ name: 'JSON', extensions: ['json'] }],
+  });
+  if (res.canceled || !res.filePath) return { ok: false, canceled: true };
+  try {
+    fs.writeFileSync(res.filePath, JSON.stringify(buildExport(store.get()), null, 2), 'utf8');
+    logger.log('info', 'backup exported', 'backup');
+    return { ok: true };
+  } catch (err) {
+    logger.log('error', `backup export failed: ${err.code || 'error'}`, 'backup');
+    return { ok: false, error: 'write' };
+  }
+});
+
+ipcMain.handle('backup:import', async () => {
+  const lang = store.get().language;
+  const res = await dialog.showOpenDialog(win, { title: tMain(lang, 'backup.importTitle'), properties: ['openFile'], filters: [{ name: 'JSON', extensions: ['json'] }] });
+  if (res.canceled || !res.filePaths[0]) return { ok: false, canceled: true };
+  try {
+    const file = res.filePaths[0];
+    if (fs.statSync(file).size > MAX_BACKUP_BYTES) return { ok: false, error: 'too-big' };
+    const raw = fs.readFileSync(file, 'utf8');
+    const check = prepareImport(raw, store.get());
+    if (!check.ok) { logger.log('warn', `backup import refused: ${check.error}`, 'backup'); return { ok: false, error: check.error }; }
+    const { response } = await dialog.showMessageBox(win, {
+      type: 'question', message: tMain(lang, 'backup.modeMessage'), detail: tMain(lang, 'backup.modeDetail'),
+      buttons: [tMain(lang, 'backup.replace'), tMain(lang, 'backup.add'), tMain(lang, 'backup.cancel')], defaultId: 1, cancelId: 2,
+    });
+    if (response === 2) return { ok: false, canceled: true };
+    const plan = prepareImport(raw, store.get(), { mode: response === 0 ? 'replace' : 'add' });
+    const before = store.get();
+    const next = store.replace(plan.settings);
+    if (next.startAtLogin !== before.startAtLogin) applyLoginItem();
+    if (tray) buildTray();
+    logger.log('info', `backup imported (${plan.mode})`, 'backup');
+    return { ok: true, mode: plan.mode, added: plan.added, missing: plan.missing, settings: next };
+  } catch (err) {
+    logger.log('warn', 'backup import refused: unreadable', 'backup');
+    return { ok: false, error: 'invalid' };
+  }
+});
+
+// ---- guided update (apps/COMMON-FEATURES.md, section 4) ----
+let lastUpdateInfo = null;
+let downloadedInstaller = null;   // { version, file }
+let installerDownload = null;
+let downloadAbort = null;
+let startKind = 'same';
+const downloadsDir = () => app.getPath('downloads');
+const updateState = () => store.get().updateState;
+const setUpdateState = (patch) => store.update({ updateState: { ...updateState(), ...patch } });
+
+// what the page may see of a check: no download addresses, only what it needs to draw the notice
+const publicInfo = (info) => info && {
+  ok: info.ok, current: info.current, latest: info.latest, available: !!info.available,
+  notes: info.notes || '', canInstall: !!(info.installer && info.sumsUrl), installerName: info.installer?.name || '', error: info.ok ? '' : String(info.error || ''),
+};
+
+function updateView(info) {
+  const ready = downloadedInstaller && info?.available && downloadedInstaller.version === info.latest && fs.existsSync(downloadedInstaller.file);
+  return {
+    info: publicInfo(info), banner: bannerState(info, updateState()), lastCheck: updateState().lastCheck,
+    downloading: !!installerDownload, downloaded: ready ? path.basename(downloadedInstaller.file) : null,
+  };
+}
+
+async function runUpdateCheck({ manual = false } = {}) {
+  const info = await checkForUpdate({ current: app.getVersion(), fetchFn: net.fetch });
+  if (info.ok) lastUpdateInfo = info;
+  setUpdateState({ lastCheck: { at: Date.now(), ok: !!info.ok, error: info.ok ? '' : String(info.error || '').slice(0, 200) } });
+  logger.log(info.ok ? 'info' : 'warn', info.ok ? `update check: ${info.available ? `${info.latest} available` : 'up to date'}` : `update check failed: ${info.error}`, 'update');
+  const view = updateView(info);
+  if (!manual && view.banner === 'show') send('update:available', view);
+  return view;
+}
+
+ipcMain.handle('update:check', () => runUpdateCheck({ manual: true }));
+ipcMain.handle('update:status', () => updateView(lastUpdateInfo));
+ipcMain.handle('update:page', () => pageUrl(undefined, store.get().language));   // the app's page on the site, not the GitHub release
+
+ipcMain.handle('update:download', async () => {
+  const info = lastUpdateInfo;
+  if (!info?.available) return { ok: false, error: 'no-update' };
+  if (downloadedInstaller?.version === info.latest && fs.existsSync(downloadedInstaller.file)) return { ok: true, version: info.latest };
+  if (!installerDownload) {
+    sweepPartials(downloadsDir());   // a .part left by a download that was cut off earlier goes first
+    downloadAbort = new AbortController();
+    installerDownload = downloadInstaller({ info, dir: downloadsDir(), fetchFn: net.fetch, current: app.getVersion(), signal: downloadAbort.signal, onProgress: (received, total) => send('update:progress', { received, total }) })
+      .then((file) => {
+        downloadedInstaller = { version: info.latest, file };
+        logger.log('info', `update ${info.latest} downloaded and verified (SHA-256)`, 'update');
+        return { ok: true, version: info.latest };
+      })
+      .catch((err) => {
+        if (!err.cancelled) logger.log('warn', `update download failed: ${err.message}`, 'update');
+        return { ok: false, error: err.message };
+      })
+      .finally(() => { installerDownload = null; downloadAbort = null; });
+  }
+  return installerDownload;
+});
+ipcMain.handle('update:cancel', () => { downloadAbort?.abort(); return true; });
+ipcMain.handle('update:remind', () => { setUpdateState(remindLaterState(updateState())); return updateView(lastUpdateInfo); });
+ipcMain.handle('update:skip', () => { setUpdateState(skipVersionState(updateState(), lastUpdateInfo?.latest)); return updateView(lastUpdateInfo); });
+
+// "Close and install": while routes are running the user is asked first (the routing stops until the app is open again);
+// a safety copy of the settings is made before anything else.
+ipcMain.handle('update:install', async (_e, opts) => {
+  const d = downloadedInstaller;
+  if (!d || !fs.existsSync(d.file)) return { ok: false, error: 'no-installer' };
+  if (opts?.busy) {
+    const lang = store.get().language;
+    const { response } = await dialog.showMessageBox(win, {
+      type: 'warning', message: tMain(lang, 'update.busyMessage'), detail: tMain(lang, 'update.busyDetail'),
+      buttons: [tMain(lang, 'update.installAnyway'), tMain(lang, 'backup.cancel')], defaultId: 1, cancelId: 1,
+    });
+    if (response !== 0) return { ok: false, error: 'busy' };
+  }
+  try {
+    makeSafetyCopy({ file: store.file, dir: path.join(app.getPath('userData'), 'backups'), version: lastUpdateInfo?.current || app.getVersion() });
+  } catch (err) {
+    logger.log('error', `safety copy failed: ${err.code || 'error'}`, 'update');
+    return { ok: false, error: 'safety-copy' };
+  }
+  const plan = installPlan(process.platform, d.file);
+  logger.log('info', `installing update ${d.version} (${plan.kind})`, 'update');
+  if (plan.kind === 'run-installer') {
+    quitting = true;                  // the app really quits: no hiding in the tray
+    spawn(plan.file, [], { detached: true, stdio: 'ignore' }).unref();
+    setTimeout(() => app.quit(), 500);
+  } else if (plan.kind === 'open-image') {
+    await shell.openPath(plan.file);
+  } else {
+    shell.showItemInFolder(plan.file);
+  }
+  return { ok: true, hint: plan.hint || '' };
+});
+
+// after an update: the bullets of this version from the bundled CHANGELOG.md, shown once
+ipcMain.handle('whatsnew:get', () => {
+  if (startKind !== 'updated') return null;
+  try {
+    return whatsNew(fs.readFileSync(path.join(__dirname, 'CHANGELOG.md'), 'utf8'), app.getVersion());
+  } catch {
+    return null;
+  }
+});
+ipcMain.handle('whatsnew:seen', () => { startKind = 'same'; store.update({ lastSeenVersion: app.getVersion() }); return true; });
+
 app.whenReady().then(() => {
+  startKind = startupKind(store.get().lastSeenVersion, app.getVersion(), store.hadFile());
+  if (startKind === 'first') store.update({ lastSeenVersion: app.getVersion() });
+  const stale = sweepPartials(downloadsDir());
+  if (stale.length) logger.log('info', `removed ${stale.length} unfinished installer download(s) left by an earlier run`, 'update');
   Menu.setApplicationMenu(null);
   session.defaultSession.setPermissionRequestHandler((_wc, _perm, cb) => cb(false));
   startEngine();
@@ -159,7 +320,10 @@ app.whenReady().then(() => {
   createWindow({ show: !startHidden });
   applyLoginItem();
   app.on('activate', showWindow);
+  // the check runs 15 s after the start and then every 24 h; it can be switched off in Settings → Updates
+  setTimeout(() => { if (store.get().checkUpdates) runUpdateCheck(); }, 15_000);
+  setInterval(() => { if (store.get().checkUpdates) runUpdateCheck(); }, 24 * 3600_000);
 });
 
-app.on('before-quit', () => { quitting = true; if (engine) engine.stop(); });
+app.on('before-quit', () => { quitting = true; downloadAbort?.abort(); if (engine) engine.stop(); });   // a download cut off here would leave a .part
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') { quitting = true; app.quit(); } });   // only reached when closing is allowed to quit

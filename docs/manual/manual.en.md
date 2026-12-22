@@ -10,7 +10,7 @@ Download `Audio-Monitor-Router-Setup-<V>.exe` from the [Releases](https://github
 - The app always opens in English; choose Italiano or Español in *Settings → General* and the choice is remembered. The theme is dark by default, with light and "follow the system" available.
 - Python is **not** needed: the audio engine is inside the installer.
 
-The app only reads and plays the audio of this computer. It never changes network subscriptions (those stay in Dante Controller) or the settings of your sound cards, and it contacts no address by itself.
+The app only reads and plays the audio of this computer. It never changes network subscriptions (those stay in Dante Controller) or the settings of your sound cards, and the only address it contacts by itself is GitHub, to look for a newer version (you can switch this off in *Settings → Updates*).
 
 ## The matrix
 
@@ -57,6 +57,8 @@ When a device is unplugged, it disappears from the matrix and a route that used 
 - **Show which sources have signal**: the speakers described above.
 - **Start when I sign in to the computer**: off by default; the app then starts hidden, in the notification area.
 - **Closing the window keeps the app running** in the notification area (on by default; a notice appears the first time). The icon's menu has *Open* and *Quit*.
+- **Updates**: the app looks for a newer version on GitHub 15 seconds after it starts and then every 24 hours (*Check for updates* switches this off; *Check now* checks at once). When there is a newer version a banner appears with **Download and install**, **Remind me later** (hides it for 24 hours), **Skip this version** and **Release notes**. The download shows a progress bar and can be cancelled; the installer is checked against its SHA-256 and a file that does not match is deleted. **Close and install** makes a safety copy of your settings first, asks you if audio is being routed (the routing stops until the app is open again), and on Windows closes the app and starts the installer. The first time you open the new version, a *What's new* window shows what changed. Nothing is downloaded or installed without your click.
+- **Backup**: **Export** writes the configuration (custom names, hidden devices, order, routes, volumes, channel buttons and settings) to one JSON file; **Import** reads it back. On import you choose **Replace everything** or **Add only the missing**, which adds the entries of devices this computer has no entry for and leaves everything else as it is. The file holds no passwords or tokens. Devices are recognized by the identifier the system gives them: on another computer, entries for devices that are not there wait until a device with that identifier appears.
 
 ## Troubleshooting
 

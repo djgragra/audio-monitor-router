@@ -10,7 +10,7 @@ Scarica `Audio-Monitor-Router-Setup-<V>.exe` dalla pagina [Releases](https://git
 - L'app si apre sempre in inglese; scegli Italiano o Español in *Impostazioni → Generale* e la scelta viene ricordata. Il tema è scuro di default, con chiaro e "segui il sistema" disponibili.
 - Python **non** serve: il motore audio è dentro l'installer.
 
-L'app legge e riproduce soltanto l'audio di questo computer. Non cambia mai le sottoscrizioni di rete (restano in Dante Controller) né le impostazioni delle schede audio, e non contatta nessun indirizzo da sola.
+L'app legge e riproduce soltanto l'audio di questo computer. Non cambia mai le sottoscrizioni di rete (restano in Dante Controller) né le impostazioni delle schede audio, e l'unico indirizzo che contatta da sola è GitHub, per cercare una versione più recente (si disattiva in *Impostazioni → Aggiornamenti*).
 
 ## La matrice
 
@@ -57,6 +57,8 @@ Quando un dispositivo viene scollegato sparisce dalla matrice e l'ascolto che lo
 - **Mostra quali sorgenti hanno segnale**: gli altoparlanti descritti sopra.
 - **Avvia quando accedo al computer**: spento di default; l'app parte nascosta, nell'area di notifica.
 - **Chiudendo la finestra l'app resta attiva** nell'area di notifica (acceso di default; la prima volta compare un avviso). Il menu dell'icona ha *Apri* ed *Esci*.
+- **Aggiornamenti**: l'app cerca una versione più recente su GitHub 15 secondi dopo l'avvio e poi ogni 24 ore (*Cerca aggiornamenti* lo disattiva; *Controlla ora* controlla subito). Quando c'è una versione più recente compare un banner con **Scarica e installa**, **Ricordamelo più tardi** (lo nasconde per 24 ore), **Salta questa versione** e **Note di rilascio**. Il download mostra una barra di avanzamento e si può annullare; l'installer viene verificato con lo SHA-256 e un file che non corrisponde viene eliminato. **Chiudi e installa** fa prima una copia di sicurezza delle impostazioni, ti chiede conferma se sta passando dell'audio (l'instradamento si ferma finché non riapri l'app) e su Windows chiude l'app e avvia l'installer. La prima volta che apri la versione nuova, una finestra *Novità* mostra cosa è cambiato. Niente viene scaricato o installato senza un tuo clic.
+- **Backup**: **Esporta** scrive la configurazione (nomi personalizzati, dispositivi nascosti, ordine, instradamenti, volumi, pulsanti dei canali e impostazioni) in un unico file JSON; **Importa** la rilegge. All'importazione scegli **Sostituisci tutto** oppure **Aggiungi solo i mancanti**, che aggiunge le voci dei dispositivi per cui questo computer non ha niente e lascia il resto com'è. Il file non contiene password né token. I dispositivi si riconoscono dall'identificativo che dà loro il sistema: su un altro computer, le voci dei dispositivi che non ci sono restano in attesa finché non compare un dispositivo con quell'identificativo.
 
 ## Risoluzione dei problemi
 
